@@ -966,3 +966,38 @@ EOS
     [ "$status" -eq 0 ]
     [[ "$(calls)" != *"proj-a"* ]] || false
 }
+
+@test "registered: a missing script behind an installed interpreter fails with its path, unrun" {
+    set_free 10
+    write_fake_pruner interp
+    printf 'stale|%s %s --prune\n' "$TMP/interp" "$TMP/moved/prune.sh" > "$DISK_CLEANUP_PRUNERS_FILE"
+    run "$TOOL"
+    [ "$status" -eq 1 ]
+    grep -q "FAIL  stale (missing script $TMP/moved/prune.sh" "$DISK_CLEANUP_LOG"
+    [[ "$(calls)" != *"interp"* ]] || false
+}
+
+@test "registered: a present script behind an interpreter runs" {
+    set_free 10
+    write_fake_pruner interp
+    mkdir -p "$TMP/proj"; : > "$TMP/proj/prune.sh"
+    printf 'fine|%s %s --prune\n' "$TMP/interp" "$TMP/proj/prune.sh" > "$DISK_CLEANUP_PRUNERS_FILE"
+    run "$TOOL"
+    [ "$status" -eq 0 ]
+    [[ "$(calls)" == *"interp $TMP/proj/prune.sh --prune"* ]] || false
+}
+
+@test "registered: dry run says whether each entry resolves, even above the threshold" {
+    set_free 100
+    write_fake_pruner proj-a
+    write_fake_pruner interp
+    printf 'good|%s --prune\nstale|%s %s --prune\ngone|%s\nno separator\n' \
+        "$TMP/proj-a" "$TMP/interp" "$TMP/moved/prune.sh" "$TMP/not-there" > "$DISK_CLEANUP_PRUNERS_FILE"
+    run "$TOOL" --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"ok        good: $TMP/proj-a --prune"* ]] || false
+    [[ "$output" == *"MISSING   stale: $TMP/moved/prune.sh does not exist"* ]] || false
+    [[ "$output" == *"SKIP      gone: $TMP/not-there (not installed, skipped)"* ]] || false
+    [[ "$output" == *"MALFORMED no separator"* ]] || false
+    [ -z "$(calls)" ]
+}

@@ -151,6 +151,25 @@ with `#` are skipped, a command that is not installed is logged as SKIP, and a
 failing command or malformed line makes the run exit 1. Arguments split on
 whitespace, so command paths must not contain spaces.
 
+A command run through an interpreter (`bash /path/prune.sh --prune`) is checked
+for its script too: when the first argument is an absolute path that does not
+exist, the step is not run and fails as `FAIL  <label> (missing script <path>; ...)`
+instead of an opaque exit 127. Every `--dry-run` lists the registered pruners,
+whatever the free space, one line each as `ok`, `MISSING` (script not found),
+`SKIP` (command not installed) or `MALFORMED`:
+
+```
+registered pruners (/Users/you/.config/disk-cleanup/pruners):
+  ok        my project tests: /Users/you/Code/my-project/tests/prune.sh --prune
+  MISSING   wpmcp ci-local runs: /Users/you/Code/wpmcppro/wpmcp/bin/ci-local.sh does not exist
+```
+
+On 2026-12-03 three wpmcp entries (`bin/standard.sh`, `bin/ci-local.sh`,
+`bin/plugin-check-local.sh`) showed as MISSING. The paths were right: the
+scripts are on the plugin's main branch, but the checkout they point at was
+611 commits behind it. A MISSING entry can mean a stale checkout rather than a
+moved script, so check the checkout before rewriting the registration.
+
 ### The wpmcp test cache
 
 The wpmcp plugin's local test harness (`bin/test-local.sh` in the wpmcp

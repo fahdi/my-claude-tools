@@ -342,18 +342,26 @@ wpmcp_has_prune() {
     [ -f "$WPMCP_REPO/bin/test-local.sh" ] && grep -qE -- '--prune\)' "$WPMCP_REPO/bin/test-local.sh"
 }
 
-# The wpmcp test cache held 19GB on 2026-10-08 and filled the disk again on
-# 2026-11-09: every run cloned a WordPress core and left it behind when killed,
-# and superseded installs lingered. The harness's own --prune is preferred
-# when the checkout has it. Otherwise only idle installs and dead runs' cores
-# are removed; mariadb/ (the test database server), configs/, locks/ and
-# notes/ are never touched.
+# A registered command run through an interpreter (`bash /path/prune.sh`,
+# `/venv/bin/python /path/cache.py`) names its script as the first argument.
+# Prints that script's path when it is absolute and missing. Then the
+# interpreter is installed but the registration is stale: the script was moved,
+# or the checkout it lives in is behind the branch that added it, as the wpmcp
+# checkout was on 2026-12-03 (bin/ci-local.sh and friends exist only on main).
+missing_pruner_script() {
+    case "${2:-}" in
+        /*) [ -e "$2" ] || printf '%s\n' "$2" ;;
+    esac
+}
+
 # Runs each prune command registered in PRUNERS_FILE. Blank lines and lines
 # starting with # are ignored. Arguments are split on whitespace, so a command
-# path must not contain spaces. A command that is not installed is skipped.
+# path must not contain spaces. A command that is not installed is skipped. A
+# missing script behind an installed interpreter fails the step with its path,
+# rather than running and failing with the interpreter's exit 127.
 prune_registered() {
     [ -f "$PRUNERS_FILE" ] || return 0
-    local rc=0 line label cmd
+    local rc=0 line label cmd missing
     local -a argv
     while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in ''|'#'*) continue ;; esac
@@ -365,10 +373,58 @@ prune_registered() {
             continue
         fi
         read -r -a argv <<< "$cmd"
+        missing="$(missing_pruner_script "${argv[@]}")"
+        if [ -n "$missing" ]; then
+            log "FAIL  ${label} (missing script ${missing}; fix ${PRUNERS_FILE})"
+            rc=1
+            continue
+        fi
         prune_step "$label" "${argv[0]}" "${argv[@]:1}" || rc=1
     done < "$PRUNERS_FILE"
     return "$rc"
 }
+
+# Dry run: one line per registered pruner saying whether it resolves. Printed
+# on every dry run, whatever the free space, so a stale registration shows up
+# before the disk is full rather than when the job finally needs it.
+report_registered() {
+    echo "registered pruners (${PRUNERS_FILE}):"
+    if [ ! -f "$PRUNERS_FILE" ]; then
+        echo "  (no file)"
+        return 0
+    fi
+    local line label cmd missing n=0
+    local -a argv
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in ''|'#'*) continue ;; esac
+        n=$(( n + 1 ))
+        label="${line%%|*}"
+        cmd="${line#*|}"
+        if [ "$label" = "$line" ] || [ -z "$label" ] || [ -z "${cmd// /}" ]; then
+            printf '  %-9s %s\n' "MALFORMED" "$line"
+            continue
+        fi
+        read -r -a argv <<< "$cmd"
+        if [ ! -x "${argv[0]}" ] && ! command -v "${argv[0]}" >/dev/null 2>&1; then
+            printf '  %-9s %s: %s (not installed, skipped)\n' "SKIP" "$label" "${argv[0]}"
+            continue
+        fi
+        missing="$(missing_pruner_script "${argv[@]}")"
+        if [ -n "$missing" ]; then
+            printf '  %-9s %s: %s does not exist\n' "MISSING" "$label" "$missing"
+        else
+            printf '  %-9s %s: %s\n' "ok" "$label" "$cmd"
+        fi
+    done < "$PRUNERS_FILE"
+    [ "$n" -gt 0 ] || echo "  (none)"
+}
+
+# The wpmcp test cache held 19GB on 2026-10-08 and filled the disk again on
+# 2026-11-09: every run cloned a WordPress core and left it behind when killed,
+# and superseded installs lingered. The harness's own --prune is preferred
+# when the checkout has it. Otherwise only idle installs and dead runs' cores
+# are removed; mariadb/ (the test database server), configs/, locks/ and
+# notes/ are never touched.
 
 prune_wpmcp_tests() {
     local label="wpmcp tests"
@@ -690,6 +746,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
         found_at="${t#*:}"
         printf '  %-8s %s\n' "${t%%:*}" "${found_at:-(not found)}"
     done
+    echo
+    report_registered
     echo
     [ -n "$projected" ] && echo "projected: ${projected}GB by the next run, at the rate since the last one"
     if [ "$before" -ge "$MIN_FREE_GB" ] && [ "$FORCE" -eq 0 ] && [ "$falling" -eq 0 ]; then

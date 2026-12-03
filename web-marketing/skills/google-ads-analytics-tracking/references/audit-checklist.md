@@ -24,6 +24,8 @@ timestamps and zones. Read live state, not notes.
 - [ ] `purchase` fires once on the provider's success callback, with transaction_id, value, tax, currency, coupon (as applied), items.
 - [ ] Coupon id to code map covers every live coupon.
 - [ ] Sale landing pages return 200; ended sale pages are noindex "ended" pages, not 404s.
+- [ ] Every clickable card, tile and button added since the last audit sends an event.
+- [ ] In-app or email buy links reach a page on the site before the checkout (UTMs on a provider's checkout URL are lost).
 - [ ] No PII in any event parameter, URL or dataLayer push.
 
 ## 2. GTM (if used)
@@ -51,7 +53,8 @@ timestamps and zones. Read live state, not notes.
 
 - [ ] Goals > Conversions, status "All", range "All time": list every action with source, category, primary or secondary, count, window, value setting.
 - [ ] Exactly one primary purchase action; clicks and begin_checkout are secondary or absent.
-- [ ] Auto-tagging on; final URLs keep `gclid` through redirects.
+- [ ] Auto-tagging on; final URLs keep `gclid` through redirects; `?gclid=test` on a landing page sets the `_gcl_aw` cookie.
+- [ ] Ads containers or tags that only send remarketing pings, with no audiences in use, are flagged for removal.
 - [ ] Final URL suffix or inline UTMs follow the convention.
 - [ ] Campaign end dates vs coupon end, converted to account time; scheduled rules exist, conditions match, last run log read.
 - [ ] Ads, sitelinks, callouts, promotions: none name an expired code, percent or date.
@@ -101,6 +104,11 @@ Check in `hits.jsonl`:
 | Plan view | `view_item` with `value`, `currency`, `pr1` containing `id`, `pr`, `cp` |
 | Click buy | `select_promotion` or `select_item`, then `begin_checkout` with `value`, `coupon` |
 | Server join | A POST to your checkout endpoint with client and session ids (check with `page.on('request')` or the server log) |
+
+For a redesign, run the same page list and click cases against **production
+and the new build** and diff the two: every event and parameter live today
+must still fire in the build. Use a fixed locale and a stored consent choice
+so both runs see the same consent state.
 
 Count GA4 events on `*google-analytics.com` only; the Google tag may send a
 copy of each hit to `www.google.com`.

@@ -20,6 +20,9 @@ work if everyone writes them the same way.
 - `utm_content` = which creative or link inside the campaign:
   `hero_cta`, `footer_link`, `ad_variant_b`, `post_2026_12_03`.
 - `utm_term` = keyword, for paid search on engines without auto-tagging.
+- Organic social posts always carry `utm_medium=social`. GA4's Organic Social
+  channel matches a fixed list of source names; without the medium a short or
+  new source name (`x`, a new network) can fall into Unassigned or Referral.
 - Never UTM internal links. A UTM on an internal link starts a new session and
   overwrites the real source.
 - No personal data (emails, names, user ids) in any parameter.
@@ -37,6 +40,7 @@ work if everyone writes them the same way.
 | Transactional or cart-recovery email | provider or `app` | `email` | `cart_recovery`, `onboarding` | step |
 | Partner or affiliate | partner slug | `referral` or `affiliate` | program or offer | placement |
 | Directory or marketplace listing | listing site | `referral` | `listing` | page |
+| In-app upgrade links (plugin, SaaS dashboard, mobile app) | `app` or the product name | one fixed value: `in-app`, `wp-admin` | the current sale's campaign during a sale, else `upsell` | the screen (`upgrade_page`, `banner`, `plugins_list`) |
 | QR codes, print, events | `event_name` or `print` | `qr` | offer | placement |
 
 Per content type:
@@ -45,6 +49,11 @@ Per content type:
   different `utm_source` and `utm_content` per place.
 - Sale: one campaign value for the whole sale (`yearend2026`) on every channel,
   so one filter shows all its traffic.
+
+UTMs only work on pages that run your tag. UTMs on a third-party checkout URL
+(a provider's hosted checkout) are lost. Send in-app and email buy links to a
+page on your own site that starts the session, records the checkout row and
+then opens the checkout.
 
 ## Google Ads: auto-tagging, gclid and UTMs
 
@@ -64,7 +73,8 @@ Per content type:
   with a custom parameter, or `{campaignid}` ValueTrack) rather than inline in
   every ad's final URL. One place to change, no edits to ads (editing an ad's
   final URL resets its review and stats). Inline UTMs are acceptable for a
-  short sale where every ad already points at one sale page.
+  short sale where every ad already points at one sale page. Write the
+  chosen rule in the measurement plan and record exceptions.
 - ValueTrack helpers: `{campaignid}`, `{adgroupid}`, `{creative}`,
   `{keyword}`, `{matchtype}`, `{device}`, `{network}`.
 - Never use `utm_source=google&utm_medium=organic` on ads; it mixes paid into

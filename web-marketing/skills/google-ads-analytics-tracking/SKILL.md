@@ -91,7 +91,7 @@ top to bottom. The most common causes, in the order they usually turn up:
 | Symptom | Usual cause |
 |---|---|
 | Sale in provider, nothing in GA4 | Browser purchase lost (ad blocker, overlay closed early, redirect) and no server-side path, or the server path is missing its API secret |
-| Sale in GA4, source "(not set)" or "direct" | Server event used a made-up client_id; no join to the browser session; payment domain not in referral exclusions |
+| Sale in GA4, source "(not set)" or "direct" | Server event used a made-up client_id; no join to the browser session; payment domain not in referral exclusions; buy link (in-app, email) went straight to the provider's checkout, skipping the site |
 | Sale in GA4, nothing in Ads | Not imported, import not primary, `ad_user_data` denied on the event, click outside the conversion window, or the buyer never clicked an ad |
 | Every sale counted twice | Browser and server both send purchase with different transaction_ids, or both a GA4 import and an Ads tag are primary |
 | Ads optimises toward junk | A click or begin_checkout event is a primary conversion |
@@ -131,8 +131,10 @@ payment provider change. Before choosing or moving to a provider, check its
 current status (shutdowns, migrations, merchant of record terms); for example
 Lemon Squeezy is winding down (see "Migrating off a payment provider" in
 [references/architecture.md](references/architecture.md)).
-Re-run the verification recipe on the built site before deploying, and once
-on production after deploying. A redesign is not done until the purchase,
+Run the verification recipe against production and the new build with the
+same page list and clicks, and diff them: everything that fires live today
+must still fire in the build. Then run it once more on production after
+deploying. A redesign is not done until the purchase,
 begin_checkout and promotion events are captured with the right parameters.
 
 ## Judging results

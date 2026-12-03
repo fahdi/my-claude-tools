@@ -82,6 +82,7 @@ Custom events worth adding:
 | `checkout_click` (if the checkout is on another domain) | `item_id`, `coupon`, `cta_location` |
 | `outbound_click` (for specific partners) | `link_domain`, `link_url`, `cta_location` |
 | `github_download` / `file_download` | `file_name`, `file_extension`, `link_url` |
+| `select_content` (recommended; navigation to features, docs, case studies) | `content_type`, `content_id`, `cta_location` |
 | `generate_lead`, `sign_up` (recommended names) | `method`, `value` if meaningful |
 
 ## Data attributes pattern on links
@@ -115,7 +116,14 @@ document.addEventListener('click', e => {
 - Promotion impressions: an `IntersectionObserver` on `[data-promotion-id]`
   that sends `view_promotion` once per element per page.
 - Keep a build check that fails when a buy link has no `data-track`, so a
-  redesign cannot silently drop it.
+  redesign cannot silently drop it. New cards, tiles and buttons need the
+  attribute too; a redesign that adds clickable elements without it loses
+  their clicks.
+- Derive context parameters (`site_section`, default `creative_slot`) from an
+  explicit URL map, and classify landings by `utm_medium` rather than by
+  referrer domain (a YouTube social post is `social`, not `video`).
+- Downloads: if a download goes through your own redirect endpoint, count the
+  definitive `file_download` on the server there; ad blockers cannot drop it.
 
 ## Deduplication
 

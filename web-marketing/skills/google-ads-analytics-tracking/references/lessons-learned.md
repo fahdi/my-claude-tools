@@ -3,8 +3,9 @@
 Worked example: WPMCP, a WordPress plugin sold through Freemius (overlay
 checkout), with gtag/GTM on a static site, a small Node track server for
 webhooks, GA4 and a new Google Ads account with an account time zone of
-UTC+5. Audited in late 2026 across a Black Friday sale and a year-end sale.
-Account ids, customer data and prices are removed.
+UTC+5. Audited in late 2026 across a Black Friday sale and a year-end sale,
+then re-checked the next day in a "tracking sync" pass after a site redesign
+(rows 31 onward). Account ids, customer data and prices are removed.
 
 ## Tracking
 
@@ -45,3 +46,24 @@ Account ids, customer data and prices are removed.
 | 28 | Demand Gen showed "interactions" far above clicks | Misleading totals | Read the Clicks column |
 | 29 | Advertiser verification banner with no visible deadline | Ads can stop | Track it as an open item |
 | 30 | Decision for the next review: judge on clicks, CPC, search terms and **provider sales**, not only Ads conversions; budget increases pre-approved for winners | Small accounts have too few conversions for Ads to judge alone | Review date set at change time (one week), with the criteria written down |
+
+## Tracking sync after a redesign (next day)
+
+Method: build the new site in a fresh worktree, serve it locally, run headless
+Chromium with a fixed locale and stored consent, capture and abort every GA4,
+Ads and own `/api/track/*` request across each page type and about 25 click
+cases, then run the same script against production and compare. Verdict
+format: "nothing that works live today is lost in the new build".
+
+| # | What happened | Why it mattered | Fix or rule |
+|---|---|---|---|
+| 31 | A second GTM container held only the Google Ads base tag. Ads conversions came from the GA4 import and the account used no remarketing lists | About 40% of the page's tag weight for remarketing pings nobody used | Removed it. Tested first with `?gclid=test` and the Ads container blocked: the GA4 tag alone still set the `_gcl_aw` cookie and sent the gclid. Updated the privacy page in the same change |
+| 32 | After removing the Ads tag, Ads shows the Google tag as "no recent activity" | Tempting to "fix" by adding a website purchase conversion | Expected state. Adding a website purchase action next to the GA4 import would double count every sale |
+| 33 | New homepage feature cards, the features grid and plan tier cards sent no event | The redesign silently dropped tracking on new elements | Every new clickable element gets `data-track` / `data-cta`; feature navigation sends `select_content` with `content_type` and `content_id`; build check for untracked links |
+| 34 | Context parameters were wrong on new pages (`site_section` "landing" for feature pages; `creative_slot` "body" for plan cards) | Reports split one thing across wrong buckets | Derive context from the URL with an explicit map; give every promotion link an explicit slot or a page-specific default |
+| 35 | Any YouTube referral counted as a "video landing", including social posts on YouTube | Video and social channels mixed | Classify by `utm_medium` (`video` vs `social`), not by referrer domain alone |
+| 36 | The written measurement plan said "no UTMs on Ads final URLs", but the sale ads carried them | Two rules in force; the next person cannot tell which is right | Harmless with auto-tagging (gclid wins), but pick one rule and record exceptions |
+| 37 | Upgrade links inside the product's admin screens went straight to the provider's hosted checkout with UTMs | UTMs on a third-party checkout URL go nowhere; no GA session, no checkout row; the purchase reaches GA4 as "(not set)" and never reaches Ads | Route in-app upgrade links through a site page (for example `/upgrade`) that starts the GA session, posts the checkout row and then opens the checkout |
+| 38 | In-app links preset the same coupons as the site, so the loose fallback join could attach an in-app purchase to another visitor's open paid checkout row | A false Ads conversion for the wrong click, and the real visitor's later purchase loses its row | Do not use the loose join for rows from paid sources; skip the fallback when the payment shows it came from inside the app |
+| 39 | In-app UTMs used a different `utm_medium` per screen and campaign names unrelated to the sale | Channel reports fragmented | In-app: source `app` or product name, one medium (`in-app`, `wp-admin`), campaign = the current sale's campaign during a sale, the screen in `utm_content` |
+| 40 | Organic social posts used `utm_source=x` without a medium | GA4's Organic Social rule matches a fixed list of source names; short or new names may land in Unassigned or Referral | Always set `utm_medium=social` on organic posts |

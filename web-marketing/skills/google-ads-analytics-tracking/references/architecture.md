@@ -32,6 +32,12 @@ Rules:
   parameter names identical to GA4's; GTM should map, not invent.
 - Export the published container JSON (or at least its version number and tag
   list) into the repo after every publish, so audits can diff it.
+- Remove containers and tags nobody uses. A container holding only the Ads
+  base tag is redundant when Ads conversions are a GA4 import and no
+  remarketing audiences are used: the GA4 tag alone stores the gclid
+  (`_gcl_aw`). Test with `?gclid=test` and the extra container blocked before
+  removing it. Ads will then show its Google tag as inactive; that is
+  expected, do not add a website conversion to "fix" it.
 - To see what is really live, fetch `https://www.googletagmanager.com/gtm.js?id=GTM-XXXX`
   and search it for tag types, event names and ids. That is the published
   version, whatever the workspace says.
@@ -122,6 +128,9 @@ gtag('consent', 'update', {
 - **Advanced** mode loads tags with denied defaults and sends cookieless pings
   (modelled conversions). **Basic** mode blocks tags until consent. Advanced
   recovers more conversions; basic is simpler to defend. The owner decides.
+- Region defaults are allowed (denied in the EEA, UK and Switzerland, granted
+  elsewhere) if the privacy policy says so. Re-apply a stored choice before
+  GTM or the Google tag loads.
 - Persist the choice in a first-party cookie your server can read, so the
   server-side purchase can send the same consent state.
 - Server-side events carry consent too: Measurement Protocol `consent:
@@ -211,7 +220,10 @@ change terms, shut down or move sellers.
 | WooCommerce (on-site) | Read the `_ga` cookie and GA session at checkout, store on the order | `woocommerce_payment_complete` or order status hooks | Plugins such as GTM4WP or Google's own extension cover the browser side; still dedupe by order id |
 
 Fallback joins can swap two buyers of the same plan in the same window. Log
-which join was used (`exact`, `fallback`, `synthetic`) so the error rate is visible.
+which join was used (`exact`, `fallback`, `synthetic`) so the error rate is
+visible. Do not apply the loose fallback to rows from paid sources (a wrong
+match creates a false Ads conversion), and skip it for payments that started
+outside the site (in-app checkouts) when the provider marks them.
 
 ## 8. Migrating off a payment provider
 
@@ -231,6 +243,7 @@ to Stripe Managed Payments, Paddle, Freemius, Polar or similar:
 
 | Cause | Effect | Fix |
 |---|---|---|
+| In-app upgrade link straight to the provider's checkout | No session, UTMs lost, "(not set)"; a loose fallback join may attach it to someone else's row | Route through a site page that starts the session and posts the checkout row |
 | Purchase started outside the site (emailed checkout link, provider dashboard, renewal, sales call) | No browser session to join; server event uses a synthetic client_id | Expected; tag such links with UTMs and accept "(not set)" for renewals |
 | client_id missing on the server (no checkout row, analytics consent refused, store not deployed yet) | GA4 shows source "(not set)", Ads gets nothing | Capture ids at begin_checkout; accept the gap for refused consent |
 | Synthetic client_id derived from a user hash | New "user" with no source | Only as last resort; log it as synthetic |

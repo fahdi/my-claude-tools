@@ -31,7 +31,7 @@ cd my-claude-tools
 ./scripts/bootstrap.sh
 ```
 
-That adds the marketplaces, installs all three plugins here plus the eight
+That adds the marketplaces, installs all four plugins here plus the eight
 third-party ones I run, registers the context7 MCP server, and installs the CLI
 tools they depend on. Every step is idempotent, so running it again on a
 half-configured machine finishes the job instead of starting over. `--dry-run`
@@ -58,6 +58,7 @@ From inside Claude Code:
 | [`captains-log`](./captains-log) | A `Stop` hook that narrates each session as Picard, plus the `/captains-log:log` command. Optional — see below |
 | [`dev-diary`](./dev-diary) | A `Stop` hook that records the facts: files changed and commands run, extracted mechanically from the transcript |
 | [`claude-workflows`](./claude-workflows) | The `software-factory` skill: four approval gates before implementation code exists |
+| [`web-marketing`](./web-marketing) | The `google-ads-analytics-tracking` skill: GA4, GTM and Google Ads setup, events, UTMs and a tracking audit for any website |
 
 Captain's Log also ships an `install.sh` for wiring it in by hand. Use one path
 or the other, not both — see its README.
@@ -123,6 +124,20 @@ changing it still costs a sentence instead of a rewrite. The methodology is
 write-up of it for Claude Code.
 
 → [Setup guide](./claude-workflows/README.md)
+
+### [Web Marketing](./web-marketing)
+
+Measurement skills for websites. Currently one: `google-ads-analytics-tracking`,
+a playbook for GA4, Google Tag Manager and Google Ads on any site that sells
+something: gtag vs GTM, one primary purchase conversion, consent mode v2,
+server-side purchases from payment webhooks joined to the browser session,
+event and UTM conventions, sale campaign hygiene, and an audit checklist with a
+Playwright capture script. Its lessons come from a real audit, anonymised.
+
+It also installs without the plugin system: symlink
+`web-marketing/skills/google-ads-analytics-tracking` into `~/.claude/skills/`.
+
+→ [Setup guide](./web-marketing/README.md)
 
 ### [Statusline](./statusline)
 
@@ -234,6 +249,10 @@ my-claude-tools/
 │   ├── .claude-plugin/plugin.json
 │   └── skills/
 │       └── software-factory/SKILL.md
+├── web-marketing/         # Plugin: marketing measurement skills
+│   ├── .claude-plugin/plugin.json
+│   └── skills/
+│       └── google-ads-analytics-tracking/   # SKILL.md, references/, scripts/
 ├── statusline/            # Tool: the statusline and its tool-status segment
 │   ├── bin/               # statusline.sh + tool-status.sh
 │   ├── config/            # tools.conf: what tool-status probes

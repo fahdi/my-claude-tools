@@ -7,8 +7,8 @@ Everything in my Claude Code setup as of mid-August 2026, with sources. See
 **This is an inventory of a setup, not a manifest of this repo.** Most of it
 installs from somewhere else — another marketplace, npm, or Homebrew — and
 [`scripts/bootstrap.sh`](../scripts/bootstrap.sh) installs the whole current set
-in one command. What this repo itself ships is three plugins: `captains-log`,
-`dev-diary`, and `claude-workflows`.
+in one command. What this repo itself ships is four plugins: `captains-log`,
+`dev-diary`, `claude-workflows` and `web-marketing`.
 
 Sections tagged **[current]** are live on my primary machine today. Sections
 tagged **[archive]** describe tooling from earlier in the year that lives on
@@ -170,7 +170,8 @@ which is why the sanitized config in `config/` still shows the explicit path.
 
 The library below lives on another machine. My primary machine currently carries
 one standalone skill, `software-factory`, which is packaged in this repo as the
-[`claude-workflows`](../claude-workflows) plugin.
+[`claude-workflows`](../claude-workflows) plugin, and `google-ads-analytics-tracking`,
+packaged as the [`web-marketing`](../web-marketing) plugin.
 
 Beyond plugin-bundled skills, `~/.claude/skills/` carries 59 standalone skills:
 
@@ -266,11 +267,12 @@ claude mcp add --scope user --transport http context7 https://mcp.context7.com/m
 claude plugin marketplace add thedotmack/claude-mem
 claude plugin marketplace add anthropics/claude-plugins-official
 
-# The three plugins from this repo
+# The plugins from this repo
 claude plugin marketplace add fahdi/my-claude-tools
 claude plugin install captains-log@my-claude-tools
 claude plugin install dev-diary@my-claude-tools
 claude plugin install claude-workflows@my-claude-tools
+claude plugin install web-marketing@my-claude-tools
 ```
 
 Both diaries create and git-initialise themselves — at `~/Code/captains-log` and

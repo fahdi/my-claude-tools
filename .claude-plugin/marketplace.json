@@ -69,6 +69,27 @@
         "process"
       ],
       "category": "workflow"
+    },
+    {
+      "name": "web-marketing",
+      "source": "./web-marketing",
+      "description": "Marketing measurement skills, starting with google-ads-analytics-tracking: GA4, GTM, Google Ads, events, UTMs and tracking audits for any website.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Fahad Murtaza",
+        "url": "https://github.com/fahdi"
+      },
+      "homepage": "https://github.com/fahdi/my-claude-tools/tree/main/web-marketing",
+      "license": "MIT",
+      "keywords": [
+        "skills",
+        "google-ads",
+        "ga4",
+        "gtm",
+        "analytics",
+        "tracking"
+      ],
+      "category": "marketing"
     }
   ]
 }

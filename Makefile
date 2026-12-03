@@ -1,4 +1,4 @@
-PLUGINS := captains-log dev-diary claude-workflows
+PLUGINS := captains-log dev-diary claude-workflows web-marketing
 # statusline, brew-upgrade and disk-cleanup are plain tools, not plugins: they
 # are tested below but never validated as plugins, and never listed in
 # marketplace.json.

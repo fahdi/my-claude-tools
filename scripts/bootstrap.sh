@@ -133,6 +133,7 @@ PLUGINS=(
     # Built here
     dev-diary@my-claude-tools
     claude-workflows@my-claude-tools
+    web-marketing@my-claude-tools
     # Third party
     superpowers@claude-plugins-official
     plugin-dev@claude-plugins-official
